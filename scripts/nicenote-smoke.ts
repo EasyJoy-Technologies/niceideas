@@ -3,7 +3,8 @@
 //
 //   NICEMATRIX_SHARE_KEY=… npx tsx scripts/nicenote-smoke.ts --base https://t.niceideas.app --user <Logto sub> [--service nicematrix-staging]
 //
-// Creates a share, pushes a text + rich + todo document, reads it back, changes settings, deletes it (link → 410).
+// Creates a share, pushes a text + rich + todo document (numbers, completion time), reads it back, changes settings,
+// deletes it (link → 410). `--hold <s>`: keep the post online that long before the settings / delete steps (screenshots).
 // Leaves one deleted post (purged after 30 days). Exit code 1 on the first failed step.
 import { randomUUID } from "node:crypto";
 import { serviceHeaders } from "../src/server/service-auth/signature";
@@ -15,7 +16,7 @@ const user = args.get("user") ?? "";
 const service = args.get("service") ?? "nicematrix-staging";
 const key = process.env.NICEMATRIX_SHARE_KEY ?? "";
 if (!base || !user || key.length < 32) {
-  console.error("usage: NICEMATRIX_SHARE_KEY=… tsx scripts/nicenote-smoke.ts --base <url> --user <sub> [--service <id>]");
+  console.error("usage: NICEMATRIX_SHARE_KEY=… tsx scripts/nicenote-smoke.ts --base <url> --user <sub> [--service <id>] [--hold <s>]");
   process.exit(2);
 }
 const PREFIX = "/api/internal/v1/nicenote";
@@ -48,7 +49,7 @@ async function main(): Promise<void> {
     blocks: [
       { type: "text", text: "Plain <b>text</b>" },
       { type: "rich", lines: [{ kind: "heading", level: 1, runs: [{ text: "Heading" }] }, { kind: "bullet", indent: 0, runs: [{ text: "item", bold: true }] }] },
-      { type: "todo", items: [{ checked: true, runs: [{ text: "done" }] }] },
+      { type: "todo", items: [{ checked: true, number: 1, checkedAt: "2026-12-01T04:08:00Z", runs: [{ text: "done" }] }, { checked: false, number: 12, runs: [{ text: "open" }] }] },
     ],
   };
   const pushed = await call("PUT", `/posts/${post!.id}/content`, { sourceRevision: 1, document });
@@ -58,6 +59,11 @@ async function main(): Promise<void> {
   check("older revision → 409 post.stale_update", stale.status === 409 && (stale.json.error as { code: string }).code === "post.stale_update", stale);
   const html = await (await fetch(post!.url)).text();
   check("page shows the content", html.includes("Plain &lt;b&gt;text&lt;/b&gt;") && html.includes("<h2>Heading</h2>"), html.slice(0, 200));
+  check("to-dos: number column, numbers, completion time", html.includes('class="ni-todo ni-todo-n2"') && html.includes('<span class="ni-todo-num">12.</span>') && html.includes('<time datetime="2026-12-01T04:08:00.000Z" data-clock>'), null);
+  if (args.has("hold")) {
+    console.log(`holding ${args.get("hold")} s: ${post!.url}`);
+    await new Promise((r) => setTimeout(r, Number(args.get("hold")) * 1000));
+  }
   check("get → 200", (await call("GET", `/posts/${post!.id}`)).status === 200, null);
   const patched = await call("PATCH", `/posts/${post!.id}`, { commentsMode: "closed" });
   check("patch → commentsMode closed", (patched.json.post as { commentsMode: string } | undefined)?.commentsMode === "closed", patched);
