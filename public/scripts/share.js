@@ -18,11 +18,14 @@
     if (a < 7 * 86400) return rel.format(Math.round(s / 86400), "day");
     return day.format(at);
   };
+  // `data-clock` times (to-do completion): date + 24-hour time, no seconds (render/todo-html.ts TODO_DONE_AT).
+  const clock = new Intl.DateTimeFormat(lang, { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
   for (const t of d.querySelectorAll("time[datetime]")) {
     const at = new Date(t.getAttribute("datetime"));
     if (Number.isNaN(at.getTime())) continue;
-    t.textContent = t.hasAttribute("data-rel") ? relative(at) : fmt.format(at);
-    t.title = fmt.format(at);
+    const full = t.hasAttribute("data-clock") ? clock : fmt;
+    t.textContent = t.hasAttribute("data-rel") ? relative(at) : full.format(at);
+    t.title = full.format(at);
   }
 
   // Pop-up menus (<details>: language, account): a click outside or Esc closes them.

@@ -62,7 +62,7 @@
   background: var(--ni-color-surface-2);
   border-radius: var(--ni-radius-md);
 }
-.ni-todo-item label { display: flex; gap: 0.75rem; align-items: flex-start; padding: 0.5rem 0; }
+.ni-todo-item label { display: flex; align-items: flex-start; padding: 0.5rem 0; }
 .ni-todo-item + .ni-todo-item { border-top: 1px solid rgb(124 58 237 / 0.1); }
 .ni-todo input {
   appearance: none;
@@ -70,6 +70,7 @@
   width: 1.25rem;
   height: 1.25rem;
   margin: 0.3rem 0 0;
+  margin-inline-end: 0.75rem;
   border-radius: 6px;
   border: 1.5px solid var(--ni-color-secondary);
   background: var(--ni-color-surface);
@@ -85,10 +86,35 @@
   border-width: 0 2px 2px 0;
   transform: translateY(-1px) rotate(45deg);
 }
-.ni-done span {
+.ni-todo-body { min-width: 0; }
+/* NiceNote to-dos: number "N." in the colour of its body, right-aligned in a column as wide as the
+   note's highest number (.ni-todo-nX: X digits + "."), ~0.3em before the body; completion time
+   under a completed body. */
+.ni-todo-num {
+  flex: none;
+  margin-inline: -0.25rem 0.3em;
+  text-align: end;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.ni-todo-n1 .ni-todo-num { width: 1.5ch; }
+.ni-todo-n2 .ni-todo-num { width: 2.5ch; }
+.ni-todo-n3 .ni-todo-num { width: 3.5ch; }
+.ni-todo-n4 .ni-todo-num { width: 4.5ch; }
+.ni-todo-n5 .ni-todo-num { width: 5.5ch; }
+.ni-todo-n6 .ni-todo-num { width: 6.5ch; }
+.ni-done .ni-todo-num,
+.ni-done .ni-todo-text {
   color: var(--ni-color-text-secondary);
   text-decoration: line-through;
   text-decoration-color: rgb(107 114 128 / 0.6);
+}
+.ni-todo-at {
+  display: block;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--ni-color-text-secondary);
+  font-variant-numeric: tabular-nums;
 }
 
 /* image: a frame as wide as the column with the image centred in it, never enlarged (its width attribute)

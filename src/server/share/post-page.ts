@@ -93,6 +93,7 @@ function bodyHtml(ctx: ChromeContext, data: SharePost): string {
   if (data.document.blocks.length === 0) return `<p class="ni-empty-body">${escapeHtml(t("share.post.empty"))}</p>`;
   return renderDocumentHtml(data.document, data.media, mediaUrlFor(data.post), {
     jobs: data.jobs,
+    locale: ctx.intl.locale,
     labels: { processing: t("share.media.processing"), unavailable: t("share.media.unavailable"), longImage: t("share.media.longImage") },
   });
 }

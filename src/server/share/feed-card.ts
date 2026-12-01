@@ -49,7 +49,7 @@ function articleBlock(ctx: ChromeContext, item: FeedItem): string {
  * Short posts show in full: text / to-do, then images as thumbnails (opening the
  * image viewer) and audio players, in document order (compose v2 design).
  */
-function shortBlock(item: FeedItem): string {
+function shortBlock(ctx: ChromeContext, item: FeedItem): string {
   const url = mediaUrlFor(item.post);
   const key = (b: AnyBlock) => blockMediaKey(b) ?? "";
   const text = withBlocks(withTitleInText("short", item.document), (b) => b.type === "text" || b.type === "rich" || b.type === "todo");
@@ -63,7 +63,7 @@ function shortBlock(item: FeedItem): string {
     })
     .join("");
   const audios = withBlocks(item.document, (b) => b.type === "audio" && item.media.has(key(b)));
-  const body = text.blocks.length ? renderDocumentHtml(text, NO_MEDIA, url) : "";
+  const body = text.blocks.length ? renderDocumentHtml(text, NO_MEDIA, url, { locale: ctx.intl.locale }) : "";
   const media = (thumbs ? `<div class="ni-fc-thumbs">${thumbs}</div>` : "") + (audios.blocks.length ? renderDocumentHtml(audios, item.media, url) : "");
   return `<div class="ni-body ni-fc-text">${body}${media}</div>`;
 }
@@ -93,7 +93,7 @@ export function feedCard(ctx: ChromeContext, item: FeedItem): string {
     `<a class="ni-name" href="${href}">${escapeHtml(name)}</a><span class="ni-meta"><span class="ni-handle">@${escapeHtml(post.author_handle)}</span><i class="ni-dot"></i>` +
     `<a href="/p/${post.slug}"><time datetime="${at.toISOString()}" data-rel>${escapeHtml(ctx.intl.format.dateTime(at, { dateStyle: "medium" }))}</time></a>${visibilityMark(ctx, post)}</span></div>${source}</div>`;
   const quoted = item.quoted !== undefined ? quoteEmbed(ctx, item.quoted) : "";
-  const body = (post.kind === "short" ? shortBlock(item) : articleBlock(ctx, item)) + quoted;
+  const body = (post.kind === "short" ? shortBlock(ctx, item) : articleBlock(ctx, item)) + quoted;
   // Private posts (only on their author's own profile): the author's own like, no bookmarks, not shared.
   // Link, followers-only and friends-only posts (shown to whoever may see them): everything but reposts (repostAction).
   const open = post.visibility !== "private";

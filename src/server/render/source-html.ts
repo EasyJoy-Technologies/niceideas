@@ -1,9 +1,11 @@
 import type { Media, MediaJobState } from "@/server/db/schema";
 import type { SourceBlock, SourceDocument, SourceLine, SourceRun } from "@/server/documents/source-schema";
 import { escapeHtml, plainTextToHtml } from "./escape";
+import { doneAtFormat, todoListHtml, todoNumberDigits } from "./todo-html";
 import { audioFigure, imageFigure, mediaPlaceholder, type MediaLabels, type MediaUrl } from "./media-html";
 
-type Opts = { jobs?: ReadonlyMap<string, MediaJobState>; labels?: MediaLabels };
+/** `locale`: page language of the completion-time fallback text (todo-html.ts). */
+type Opts = { jobs?: ReadonlyMap<string, MediaJobState>; labels?: MediaLabels; locale?: string };
 type ListTag = "ul" | "ol";
 
 const LINK_ATTRS = 'rel="nofollow noopener noreferrer ugc" target="_blank"';
@@ -73,13 +75,6 @@ function richHtml(lines: SourceLine[]): string {
   return out.join("");
 }
 
-function todoHtml(items: { checked: boolean; runs: SourceRun[] }[]): string {
-  const li = items
-    .map((i) => `<li class="ni-todo-item${i.checked ? " ni-done" : ""}"><label><input type="checkbox" disabled${i.checked ? " checked" : ""}><span>${runsHtml(i.runs)}</span></label></li>`)
-    .join("");
-  return `<ul class="ni-todo">${li}</ul>`;
-}
-
 /** `stored`: the ref is stored but as the other kind (unusable here). */
 function placeholder(kind: "image" | "audio", ref: string | null, opts: Opts, stored = false): string {
   const job = ref === null ? undefined : opts.jobs?.get(ref);
@@ -90,6 +85,9 @@ function placeholder(kind: "image" | "audio", ref: string | null, opts: Opts, st
 /** NiceNote share document → safe HTML. Media come from `media` by ref; others show a placeholder. */
 export function renderSourceHtml(doc: SourceDocument, media: ReadonlyMap<string, Media>, publicUrl: MediaUrl, opts: Opts): string {
   let firstImage = true;
+  // One number column width for the whole note, so the bodies of all its to-dos line up.
+  const digits = todoNumberDigits(doc.blocks.flatMap((b) => (b.type === "todo" ? b.items : [])));
+  let format: Intl.DateTimeFormat | undefined;
   const block = (b: SourceBlock): string => {
     switch (b.type) {
       case "text":
@@ -97,7 +95,8 @@ export function renderSourceHtml(doc: SourceDocument, media: ReadonlyMap<string,
       case "rich":
         return `<div class="ni-text">${richHtml(b.lines)}</div>`;
       case "todo":
-        return todoHtml(b.items);
+        format ??= doneAtFormat(opts.locale);
+        return todoListHtml(b.items.map((i) => ({ ...i, html: runsHtml(i.runs) })), digits, format);
       case "image": {
         if (b.state !== "ready") return placeholder("image", null, opts);
         const html = imageFigure(media.get(b.ref), b, firstImage, publicUrl, opts.labels?.longImage);

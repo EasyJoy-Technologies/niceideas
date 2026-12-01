@@ -26,6 +26,14 @@ const line = z.object({
   runs: z.array(run),
 });
 
+// number: 1-based, continuous over the whole note; checkedAt: completion time (completed items only).
+const todoItem = z.object({
+  checked: z.boolean(),
+  runs: z.array(run),
+  number: z.number().int().positive().max(1_000_000_000).optional(),
+  checkedAt: z.iso.datetime({ offset: true }).optional(),
+});
+
 const ref = z.string().min(1).max(200).regex(/^[\x21-\x7e]+$/);
 const ready = { state: z.literal("ready"), ref, mime: z.string().max(100), bytes: z.number().int().min(0) };
 const caption = z.string().max(2000).optional();
@@ -43,7 +51,7 @@ const pending = (type: "image" | "audio") => z.object({ type: z.literal(type), s
 export const sourceBlock = z.union([
   z.object({ type: z.literal("text"), text: z.string() }),
   z.object({ type: z.literal("rich"), lines: z.array(line) }),
-  z.object({ type: z.literal("todo"), items: z.array(z.object({ checked: z.boolean(), runs: z.array(run) })) }),
+  z.object({ type: z.literal("todo"), items: z.array(todoItem) }),
   imageReady,
   audioReady,
   pending("image"),
