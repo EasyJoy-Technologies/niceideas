@@ -59,7 +59,7 @@ async function main(): Promise<void> {
   check("older revision → 409 post.stale_update", stale.status === 409 && (stale.json.error as { code: string }).code === "post.stale_update", stale);
   const html = await (await fetch(post!.url)).text();
   check("page shows the content", html.includes("Plain &lt;b&gt;text&lt;/b&gt;") && html.includes("<h2>Heading</h2>"), html.slice(0, 200));
-  check("to-dos: number column, numbers, completion time", html.includes('class="ni-todo ni-todo-n2"') && html.includes('<span class="ni-todo-num">12.</span>') && html.includes('<time datetime="2026-12-01T04:08:00.000Z" data-clock>'), null);
+  check("to-dos: number column, numbers, completion time", html.includes('class="ni-todo ni-todo-numbered ni-todo-n2"') && html.includes('<span class="ni-todo-num">12.</span>') && html.includes('<time datetime="2026-12-01T04:08:00.000Z" data-clock>'), null);
   if (args.has("hold")) {
     console.log(`holding ${args.get("hold")} s: ${post!.url}`);
     await new Promise((r) => setTimeout(r, Number(args.get("hold")) * 1000));

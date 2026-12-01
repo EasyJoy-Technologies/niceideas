@@ -32,25 +32,29 @@ describe("NiceNote to-do numbers and completion times (niceideas-share.md §6)",
       { type: "todo", items: items.slice(4) },
     ]);
     // Both lists use the width of "12." (2 digits), also the first one that only goes up to 4.
-    expect(html.match(/<ul class="ni-todo ni-todo-n2">/g)).toHaveLength(2);
-    expect(html).toContain('<li class="ni-todo-item"><label><input type="checkbox" disabled><span class="ni-todo-num">1.</span><span class="ni-todo-body"><span class="ni-todo-text">t1</span></span></label></li>');
+    expect(html.match(/<ul class="ni-todo ni-todo-numbered ni-todo-n2">/g)).toHaveLength(2);
+    expect(html).toContain('<li class="ni-todo-item"><label><input type="checkbox" disabled><span class="ni-todo-body"><span class="ni-todo-line"><span class="ni-todo-num">1.</span><span class="ni-todo-text">t1</span></span></span></label></li>');
     expect(html).toContain('<span class="ni-todo-num">12.</span>');
   });
 
   it("an unnumbered item in a numbered note keeps the column (bodies line up)", () => {
     const html = render([{ type: "todo", items: [item("a", { number: 1 }), item("b")] }]);
-    expect(html).toContain('<span class="ni-todo-num"></span><span class="ni-todo-body"><span class="ni-todo-text">b</span>');
+    expect(html).toContain('<span class="ni-todo-body"><span class="ni-todo-line"><span class="ni-todo-num"></span><span class="ni-todo-text">b</span></span>');
   });
 
   it("completed items with checkedAt get a time line under the body (UTC fallback in the page language)", () => {
     const at = "2026-12-01T04:08:00.000Z";
     const done = [{ type: "todo", items: [item("x", { checked: true, number: 6, checkedAt: at })] }];
     expect(render(done, "zh-Hans")).toContain(
-      `<li class="ni-todo-item ni-done"><label><input type="checkbox" disabled checked><span class="ni-todo-num">6.</span><span class="ni-todo-body"><span class="ni-todo-text">x</span><span class="ni-todo-at">✓ <time datetime="${at}" data-clock>2026年12月1日 04:08</time></span></span></label></li>`,
+      `<li class="ni-todo-item ni-done"><label><input type="checkbox" disabled checked><span class="ni-todo-body"><span class="ni-todo-line"><span class="ni-todo-num">6.</span><span class="ni-todo-text">x</span></span><span class="ni-todo-at"><span>✓ <time datetime="${at}" data-clock>2026年12月1日 04:08</time></span></span></span></label></li>`,
     );
     expect(render(done, "en")).toContain(">Dec 1, 2026, 04:08</time>");
     // Offsets are accepted and written as UTC.
     expect(render([{ type: "todo", items: [item("x", { checked: true, checkedAt: "2026-11-30T21:08:00-07:00" })] }], "en")).toContain(`datetime="${at}"`);
+    // In a 2-digit note the line of "6." starts 1ch in (under the "6", not under the column start).
+    const wide = render([{ type: "todo", items: [item("x", { checked: true, number: 6, checkedAt: at }), item("y", { checked: true, number: 10, checkedAt: at })] }], "en");
+    expect(wide).toContain('<span class="ni-todo-num">6.</span><span class="ni-todo-text">x</span></span><span class="ni-todo-at ni-todo-in1">');
+    expect(wide).toContain('<span class="ni-todo-num">10.</span><span class="ni-todo-text">y</span></span><span class="ni-todo-at">');
     // Not completed: no time line, even if a time came along.
     expect(render([{ type: "todo", items: [item("y", { checkedAt: at })] }])).not.toContain("ni-todo-at");
   });
@@ -58,8 +62,8 @@ describe("NiceNote to-do numbers and completion times (niceideas-share.md §6)",
   it("old documents without number / checkedAt render as before (no number column, no time)", () => {
     const html = render([{ type: "todo", items: [item("a<b", { checked: true }), item("c")] }]);
     expect(html).toBe(
-      '<ul class="ni-todo"><li class="ni-todo-item ni-done"><label><input type="checkbox" disabled checked><span class="ni-todo-body"><span class="ni-todo-text">a&lt;b</span></span></label></li>' +
-        '<li class="ni-todo-item"><label><input type="checkbox" disabled><span class="ni-todo-body"><span class="ni-todo-text">c</span></span></label></li></ul>',
+      '<ul class="ni-todo"><li class="ni-todo-item ni-done"><label><input type="checkbox" disabled checked><span class="ni-todo-body"><span class="ni-todo-line"><span class="ni-todo-text">a&lt;b</span></span></span></label></li>' +
+        '<li class="ni-todo-item"><label><input type="checkbox" disabled><span class="ni-todo-body"><span class="ni-todo-line"><span class="ni-todo-text">c</span></span></span></label></li></ul>',
     );
   });
 });

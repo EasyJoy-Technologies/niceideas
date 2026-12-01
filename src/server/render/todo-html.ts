@@ -25,23 +25,31 @@ export const doneAtFormat = (locale = "en") => new Intl.DateTimeFormat(locale, {
 
 /**
  * To-do list: checkbox → number "N." (when the document numbers its to-dos; a column as wide as
- * the document's highest number so every body starts at the same place) → body, and under a
- * completed body its completion time. Without numbers / times the list looks as before.
+ * the document's highest number so every body starts at the same place) → body. A completed
+ * item is struck through from its number to the end of its body (.ni-todo-line); its completion
+ * time sits under that line, starting under its number. Without numbers / times
+ * the list looks as before.
  */
 export function todoListHtml(items: TodoItemHtml[], digits = 0, format?: Intl.DateTimeFormat): string {
   const li = items
     .map((i) => {
       const box = `<input type="checkbox" disabled${i.checked ? " checked" : ""}>`;
       const num = digits ? `<span class="ni-todo-num">${i.number === undefined ? "" : `${i.number}.`}</span>` : "";
-      const at = i.checked && i.checkedAt ? doneAtHtml(i.checkedAt, format ?? doneAtFormat()) : "";
-      return `<li class="ni-todo-item${i.checked ? " ni-done" : ""}"><label>${box}${num}<span class="ni-todo-body"><span class="ni-todo-text">${i.html}</span>${at}</span></label></li>`;
+      const at = i.checked && i.checkedAt ? doneAtHtml(i.checkedAt, format ?? doneAtFormat(), indentOf(i.number, digits)) : "";
+      const line = `<span class="ni-todo-line">${num}<span class="ni-todo-text">${i.html}</span></span>`;
+      return `<li class="ni-todo-item${i.checked ? " ni-done" : ""}"><label>${box}<span class="ni-todo-body">${line}${at}</span></label></li>`;
     })
     .join("");
-  return `<ul class="ni-todo${digits ? ` ni-todo-n${digits}` : ""}">${li}</ul>`;
+  return `<ul class="ni-todo${digits ? ` ni-todo-numbered ni-todo-n${digits}` : ""}">${li}</ul>`;
 }
 
-function doneAtHtml(iso: string, format: Intl.DateTimeFormat): string {
+/** Digits a number is shorter than the column (right-aligned, so its time line starts that many `ch` in). */
+const indentOf = (n: number | undefined, digits: number) => (n === undefined || !digits ? 0 : Math.max(0, digits - String(n).length));
+
+/** `indent`: .ni-todo-in1 … in5 (post-body.css), so the line starts under this item's own number. */
+function doneAtHtml(iso: string, format: Intl.DateTimeFormat, indent: number): string {
   const at = new Date(iso);
   if (Number.isNaN(at.getTime())) return "";
-  return `<span class="ni-todo-at">✓ <time datetime="${escapeHtml(at.toISOString())}" data-clock>${escapeHtml(format.format(at))}</time></span>`;
+  const cls = indent ? ` ni-todo-in${indent}` : "";
+  return `<span class="ni-todo-at${cls}"><span>✓ <time datetime="${escapeHtml(at.toISOString())}" data-clock>${escapeHtml(format.format(at))}</time></span></span>`;
 }

@@ -34,7 +34,7 @@ describe("renderDocumentHtml", () => {
       { type: "audio", mediaId: AUD, title: "Song" },
       { type: "image", mediaId: "33333333-3333-4333-8333-333333333333" },
     ]);
-    expect(html).toContain('<li class="ni-todo-item ni-done"><label><input type="checkbox" disabled checked><span class="ni-todo-body"><span class="ni-todo-text">a&lt;b</span></span>');
+    expect(html).toContain('<li class="ni-todo-item ni-done"><label><input type="checkbox" disabled checked><span class="ni-todo-body"><span class="ni-todo-line"><span class="ni-todo-text">a&lt;b</span></span></span>');
     expect(html.match(/fetchpriority="high"/g)).toHaveLength(1);
     expect(html.match(/loading="lazy"/g)).toHaveLength(1);
     expect(html).toContain('alt="cap&quot;"');

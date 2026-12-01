@@ -87,35 +87,42 @@
   transform: translateY(-1px) rotate(45deg);
 }
 .ni-todo-body { min-width: 0; }
+.ni-todo-line { display: flex; align-items: flex-start; }
+.ni-todo-text { min-width: 0; }
 /* NiceNote to-dos: number "N." in the colour of its body, right-aligned in a column as wide as the
-   note's highest number (.ni-todo-nX: X digits + "."), ~0.3em before the body; completion time
-   under a completed body. */
+   note's highest number (.ni-todo-nX: X digits + "." + the gap), then a no-break space (~0.3em) so a
+   completed item's strike runs on unbroken from the number into the body. The checkbox sits a bit
+   closer when the note is numbered. Completion time: under the line, starting under the item's number. */
+.ni-todo-numbered .ni-todo-body { margin-inline-start: -0.25rem; }
 .ni-todo-num {
   flex: none;
-  margin-inline: -0.25rem 0.3em;
+  width: calc(var(--ni-todo-num-w) + 0.3em);
   text-align: end;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
-.ni-todo-n1 .ni-todo-num { width: 1.5ch; }
-.ni-todo-n2 .ni-todo-num { width: 2.5ch; }
-.ni-todo-n3 .ni-todo-num { width: 3.5ch; }
-.ni-todo-n4 .ni-todo-num { width: 4.5ch; }
-.ni-todo-n5 .ni-todo-num { width: 5.5ch; }
-.ni-todo-n6 .ni-todo-num { width: 6.5ch; }
+.ni-todo-num:not(:empty)::after { content: "\a0"; }
+.ni-todo-n1 { --ni-todo-num-w: 1.5ch; }
+.ni-todo-n2 { --ni-todo-num-w: 2.5ch; }
+.ni-todo-n3 { --ni-todo-num-w: 3.5ch; }
+.ni-todo-n4 { --ni-todo-num-w: 4.5ch; }
+.ni-todo-n5 { --ni-todo-num-w: 5.5ch; }
+.ni-todo-n6 { --ni-todo-num-w: 6.5ch; }
 .ni-done .ni-todo-num,
 .ni-done .ni-todo-text {
   color: var(--ni-color-text-secondary);
   text-decoration: line-through;
   text-decoration-color: rgb(107 114 128 / 0.6);
 }
-.ni-todo-at {
-  display: block;
-  font-size: 0.75rem;
-  line-height: 1.5;
-  color: var(--ni-color-text-secondary);
-  font-variant-numeric: tabular-nums;
-}
+/* The line keeps the body font (its indent is in body `ch`: one per digit a number is shorter than the
+   column); the text inside is 12px. */
+.ni-todo-at { display: flex; color: var(--ni-color-text-secondary); }
+.ni-todo-at > span { font-size: 0.75rem; line-height: 1.5; font-variant-numeric: tabular-nums; }
+.ni-todo-in1 { padding-inline-start: 1ch; }
+.ni-todo-in2 { padding-inline-start: 2ch; }
+.ni-todo-in3 { padding-inline-start: 3ch; }
+.ni-todo-in4 { padding-inline-start: 4ch; }
+.ni-todo-in5 { padding-inline-start: 5ch; }
 
 /* image: a frame as wide as the column with the image centred in it, never enlarged (its width attribute)
    and at most about one screen tall. The rest of the frame shows the image's tone (.ni-tone: an SVG fill,
