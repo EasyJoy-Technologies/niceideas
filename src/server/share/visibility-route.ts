@@ -5,6 +5,7 @@ import { postRuntime } from "@/server/posts/runtime";
 import { setOwnPostVisibility } from "@/server/posts/set-own-visibility";
 import { isVisibility } from "@/server/posts/visibility";
 import { safeNextPath } from "./lang-route";
+import { safeError } from "@/server/util/safe-error";
 
 const see = (location: string) => new Response(null, { status: 303, headers: { Location: location, "Cache-Control": "no-store" } });
 const failed = (back: string) => see(`${back}${back.includes("?") ? "&" : "?"}n=visibility_failed`);
@@ -25,7 +26,7 @@ export async function setVisibilityFromWeb(request: Request): Promise<Response> 
     console.info(JSON.stringify({ event: "web_visibility", ok: !!post, visibility }));
     return post ? see(back) : failed(back);
   } catch (err) {
-    console.error(`[visibility] web change failed errorId=${randomUUID()}`, err);
+    console.error(`[visibility] web change failed errorId=${randomUUID()}`, safeError(err));
     return failed(back);
   }
 }

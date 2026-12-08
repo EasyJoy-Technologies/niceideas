@@ -11,6 +11,7 @@ import { oidcProvider } from "./oidc-provider";
 import { seeOther as redirect } from "./redirect";
 import { endSession, SESSION_COOKIE, startSession } from "./session";
 import { safeNext, webAuthSettings } from "./settings";
+import { safeError } from "@/server/util/safe-error";
 
 /** Set after a silent (prompt=none) attempt so a signed-out visitor is not bounced again for a day. */
 export const SSO_TRIED_COOKIE = "ni_sso";
@@ -72,7 +73,7 @@ export async function finishSignIn(request: Request): Promise<Response | SignInF
   } catch (err) {
     // The account's deletion completed: same answer as during the cooling-off period.
     if (err instanceof ApiError && err.code === "user.deleting") return "deleting";
-    console.error(`[auth] sign-in failed errorId=${randomUUID()}`, err);
+    console.error(`[auth] sign-in failed errorId=${randomUUID()}`, safeError(err));
     return "failed";
   }
 }

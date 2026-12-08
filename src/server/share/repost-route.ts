@@ -9,6 +9,7 @@ import { assertVisitorMayWrite } from "@/server/interactions/guards";
 import { isSameOrigin, visitorOf } from "@/server/interactions/visitor";
 import { countryFromHeaders, decideAccess } from "@/server/region/region-policy";
 import { safeNextPath } from "./lang-route";
+import { safeError } from "@/server/util/safe-error";
 
 const see = (location: string) => new Response(null, { status: 303, headers: { Location: location, "Cache-Control": "no-store" } });
 
@@ -38,7 +39,7 @@ export async function repostFromWeb(request: Request): Promise<Response> {
     return wantsJson ? jsonOk(state) : see(back);
   } catch (err) {
     if (err instanceof ApiError) return wantsJson ? jsonError(err.code, err.status) : see(back);
-    console.error(`[repost] failed errorId=${randomUUID()}`, err);
+    console.error(`[repost] failed errorId=${randomUUID()}`, safeError(err));
     return wantsJson ? jsonError("server.internal", 500) : see(back);
   }
 }

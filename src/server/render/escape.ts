@@ -1,8 +1,10 @@
+import { stripControls } from "@/server/util/unicode-text";
+
 const MAP: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 
-/** Escapes text for HTML element content and quoted attribute values. */
+/** Escapes text for HTML element content and quoted attribute values; control characters HTML cannot hold are dropped. */
 export function escapeHtml(value: string): string {
-  return value.replace(/[&<>"']/g, (c) => MAP[c]);
+  return stripControls(value).replace(/[&<>"']/g, (c) => MAP[c]);
 }
 
 /** Escapes text for Markdown (src/server/render/markdown.ts): it renders literally. */

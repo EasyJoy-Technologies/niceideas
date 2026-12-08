@@ -9,6 +9,7 @@ import { SESSION_COOKIE } from "@/server/auth/web/session";
 import { safeNext } from "@/server/auth/web/settings";
 import { redeemAppTicket, type ExchangeResult } from "./redeem";
 import { requestSite } from "./request-site";
+import { safeError } from "@/server/util/safe-error";
 
 /** `ticket` (43 characters) + `next` (≤ 512) fit easily. */
 const MAX_FORM_BYTES = 4096;
@@ -49,7 +50,7 @@ export async function exchangeAppTicket(request: Request): Promise<Response> {
       ({ result, cookies } = await redeemAppTicket(getDb(), form?.ticket ?? null, request.headers));
     } catch (err) {
       // Whose session the browser holds is unknown: it ends here (the stored one expires on its own).
-      console.error(`[auth] app ticket exchange failed errorId=${randomUUID()}`, err);
+      console.error(`[auth] app ticket exchange failed errorId=${randomUUID()}`, safeError(err));
       result = "error";
       cookies = [clearCookie(SESSION_COOKIE)];
     }

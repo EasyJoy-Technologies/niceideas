@@ -4,6 +4,7 @@ import { findPostBySlug } from "@/server/db/repos/posts";
 import type { ModerationRuntime } from "@/server/moderation/admin";
 import { isNarrower, isVisibility } from "@/server/posts/visibility";
 import { COMMENT_ID_PATTERN, runAdminAction } from "./admin-actions";
+import { safeError } from "@/server/util/safe-error";
 
 /** Form `action` of a bulk request from the posts / comments lists (`op` = the per-item action, `targets` = the items). */
 export const BULK_ACTION = "bulk";
@@ -52,7 +53,7 @@ export async function runBulkAction(rt: ModerationRuntime, actorId: string, inpu
       result[ok ? "done" : "skipped"]++;
     } catch (err) {
       result.failed++;
-      console.error(`[admin] bulk item failed errorId=${randomUUID()} op=${input.op}`, err);
+      console.error(`[admin] bulk item failed errorId=${randomUUID()} op=${input.op}`, safeError(err));
     }
   }
   return result;

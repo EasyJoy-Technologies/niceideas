@@ -13,6 +13,7 @@ import { cachedPage } from "@/server/share/page-cache";
 import { pageContext } from "@/server/share/respond";
 import { renderStatusPage } from "@/server/share/status-page";
 import { themeParamRedirect } from "@/server/share/theme-param";
+import { safeError } from "@/server/util/safe-error";
 
 /** Public post page (plan §6, §16): 200 / 404 / 410, plain server HTML (briefly cached for anonymous visitors). */
 export async function GET(request: Request, ctx: RouteContext<"/p/[slug]">) {
@@ -45,7 +46,7 @@ export async function GET(request: Request, ctx: RouteContext<"/p/[slug]">) {
       return { html: renderPostPage(page, result.data, social, aside, following, pageNotice(url), quoted), status: 200 };
     }, await postPageVersion(db, slug));
   } catch (err) {
-    console.error(`[share] page failed errorId=${randomUUID()}`, err);
+    console.error(`[share] page failed errorId=${randomUUID()}`, safeError(err));
     throw err;
   }
 }

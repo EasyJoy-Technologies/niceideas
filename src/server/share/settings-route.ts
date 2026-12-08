@@ -5,6 +5,7 @@ import { isSameOrigin } from "@/server/interactions/visitor";
 import { updateOwnProfile } from "@/server/profiles/update-profile";
 import { htmlResponse, pageContext } from "./respond";
 import { renderSettingsPage, SETTINGS_ERRORS, type SettingsNotice } from "./settings-page";
+import { safeError } from "@/server/util/safe-error";
 
 const see = (location: string) => new Response(null, { status: 303, headers: { Location: location, "Cache-Control": "no-store" } });
 
@@ -31,7 +32,7 @@ export async function saveSettings(request: Request): Promise<Response> {
     });
     return see(`/settings?n=${r.ok ? "saved" : r.error}`);
   } catch (err) {
-    console.error(`[settings] save failed errorId=${randomUUID()}`, err);
+    console.error(`[settings] save failed errorId=${randomUUID()}`, safeError(err));
     return see("/settings?n=too_long");
   }
 }

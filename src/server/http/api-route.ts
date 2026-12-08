@@ -4,6 +4,7 @@ import { getConfig } from "@/server/config/env";
 import { countryFromHeaders, decideAccess, logRegionDecision, type AccessClass } from "@/server/region/region-policy";
 import { ApiError } from "./errors";
 import { jsonError } from "./json";
+import { safeError } from "@/server/util/safe-error";
 
 export type ApiHandler<C> = (request: Request, context: C) => Promise<Response | NextResponse>;
 
@@ -22,7 +23,7 @@ export function apiRoute<C>(name: string, access: AccessClass, handler: ApiHandl
     } catch (err) {
       if (err instanceof ApiError) return jsonError(err.code, err.status, err.details, err.headers);
       const errorId = randomUUID();
-      console.error(`[api] ${name} failed errorId=${errorId}`, err);
+      console.error(`[api] ${name} failed errorId=${errorId}`, safeError(err));
       return jsonError("server.internal", 500, { errorId });
     }
   };

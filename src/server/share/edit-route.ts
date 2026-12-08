@@ -14,6 +14,7 @@ import { composeErrorOf } from "./compose-route";
 import { renderEditPage } from "./edit-page";
 import { htmlResponse, pageContext } from "./respond";
 import { renderStatusPage } from "./status-page";
+import { safeError } from "@/server/util/safe-error";
 
 const see = (location: string) => new Response(null, { status: 303, headers: { Location: location, "Cache-Control": "no-store" } });
 
@@ -55,7 +56,7 @@ export async function saveEditRoute(request: Request): Promise<Response> {
   } catch (err) {
     if (err instanceof ApiError && err.status === 404) return see("/");
     const code = err instanceof ApiError && err.code === "post.not_editable" ? "failed" : composeErrorOf(err);
-    if (code === "failed") console.error(`[edit] save failed errorId=${randomUUID()}`, err);
+    if (code === "failed") console.error(`[edit] save failed errorId=${randomUUID()}`, safeError(err));
     return see(`/p/${slug}/edit?compose=${COMPOSE_ERRORS.includes(code) ? code : "failed"}`);
   }
 }

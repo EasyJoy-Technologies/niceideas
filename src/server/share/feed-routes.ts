@@ -20,6 +20,7 @@ import { renderSearchPage, type SearchType, type SearchView } from "./search-pag
 import { cachedPage } from "./page-cache";
 import { htmlResponse, pageContext } from "./respond";
 import { renderStatusPage } from "./status-page";
+import { safeError } from "@/server/util/safe-error";
 
 const HANDLE = HANDLE_PATTERN;
 
@@ -33,7 +34,7 @@ async function guarded(request: Request, render: () => Promise<Response>): Promi
   try {
     return await render();
   } catch (err) {
-    console.error(`[share] feed page failed errorId=${randomUUID()}`, err);
+    console.error(`[share] feed page failed errorId=${randomUUID()}`, safeError(err));
     throw err;
   }
 }

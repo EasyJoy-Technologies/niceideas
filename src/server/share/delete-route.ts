@@ -5,6 +5,7 @@ import { isSameOrigin } from "@/server/interactions/visitor";
 import { deleteOwnPost } from "@/server/posts/delete-own-post";
 import { postRuntime } from "@/server/posts/runtime";
 import { safeNextPath } from "./lang-route";
+import { safeError } from "@/server/util/safe-error";
 
 const see = (location: string) => new Response(null, { status: 303, headers: { Location: location, "Cache-Control": "no-store" } });
 const failed = (back: string) => see(`${back}${back.includes("?") ? "&" : "?"}n=delete_failed`);
@@ -23,7 +24,7 @@ export async function deletePostFromWeb(request: Request): Promise<Response> {
     console.info(JSON.stringify({ event: "web_delete", ok: !!post }));
     return post ? see(back) : failed(back);
   } catch (err) {
-    console.error(`[delete] web delete failed errorId=${randomUUID()}`, err);
+    console.error(`[delete] web delete failed errorId=${randomUUID()}`, safeError(err));
     return failed(back);
   }
 }

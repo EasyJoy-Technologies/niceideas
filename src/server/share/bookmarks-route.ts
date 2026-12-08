@@ -4,6 +4,7 @@ import { peekVisitorKey } from "@/server/interactions/visitor";
 import { renderBookmarksPage } from "./bookmarks-page";
 import { loadBookmarks, parseCursor } from "./load-feed";
 import { htmlResponse, pageContext } from "./respond";
+import { safeError } from "@/server/util/safe-error";
 
 /** GET /bookmarks (site page; 451 in mainland China via src/proxy.ts): the signed-in user's saved posts. */
 export async function bookmarksPage(request: Request): Promise<Response> {
@@ -14,7 +15,7 @@ export async function bookmarksPage(request: Request): Promise<Response> {
     const page = await loadBookmarks(getDb(), ctx.viewer.user_id, parseCursor(before), peekVisitorKey(request.headers));
     return htmlResponse(renderBookmarksPage(ctx, page, !before), 200);
   } catch (err) {
-    console.error(`[share] bookmarks page failed errorId=${randomUUID()}`, err);
+    console.error(`[share] bookmarks page failed errorId=${randomUUID()}`, safeError(err));
     throw err;
   }
 }

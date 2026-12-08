@@ -1,17 +1,19 @@
 import { badRequest } from "@/server/http/errors";
+import { storableJson, stripControls } from "@/server/util/unicode-text";
 import { DOC_LIMITS, documentSchema, type PostDocument } from "./schema";
 
 /** Strips control characters (except tab / newline) and normalizes line endings. */
 function cleanText(value: string): string {
-  return value.replace(/\r\n?/g, "\n").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "");
+  return stripControls(value.replace(/\r\n?/g, "\n"));
 }
 
 /**
  * Parses and normalizes a client document. Throws 400 `document.invalid`
- * with field paths (no values echoed back).
+ * with field paths (no values echoed back). All strings come back storable (unicode-text.ts),
+ * also when the input did not come through the JSON reader (forms, tools).
  */
 export function parseDocument(input: unknown): PostDocument {
-  const parsed = documentSchema.safeParse(input);
+  const parsed = documentSchema.safeParse(storableJson(input));
   if (!parsed.success) {
     throw badRequest("document.invalid", { issues: parsed.error.issues.slice(0, 20).map((i) => ({ path: i.path.join("."), code: i.code })) });
   }

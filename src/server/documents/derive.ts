@@ -1,5 +1,6 @@
 import type { PostKind } from "@/server/db/schema";
 import { markdownToText } from "@/server/render/markdown";
+import { stripControls } from "@/server/util/unicode-text";
 import { isSourceDocument, runsText, type StoredDocument } from "./stored";
 
 /** Short posts show in full in the feed (plan §5). */
@@ -8,7 +9,10 @@ export const SUMMARY_CHARS = 200;
 
 const length = (s: string) => Array.from(s).length;
 
-/** Visible plain text of a document (title excluded), blocks separated by blank lines. */
+/**
+ * Visible plain text of a document (title excluded), blocks separated by blank lines. Control characters
+ * are dropped (NiceNote text arrives as typed): summary, search text and share cards stay valid HTML / XML.
+ */
 export function documentPlainText(doc: StoredDocument): string {
   const parts: string[] = [];
   if (isSourceDocument(doc)) {
@@ -23,7 +27,7 @@ export function documentPlainText(doc: StoredDocument): string {
       else if (b.type === "todo") parts.push(b.items.map((i) => i.text).join("\n"));
     }
   }
-  return parts.map((p) => p.trim()).filter(Boolean).join("\n\n");
+  return parts.map((p) => stripControls(p).trim()).filter(Boolean).join("\n\n");
 }
 
 /**
@@ -46,7 +50,7 @@ export function deriveSummary(doc: StoredDocument): string {
 }
 
 export function deriveTitle(doc: StoredDocument): string {
-  return (doc.title ?? "").replace(/\s+/g, " ").trim();
+  return stripControls(doc.title ?? "").replace(/\s+/g, " ").trim();
 }
 
 /** First image of an API-format document (default cover / share-card image); NiceNote covers are resolved from refs by the caller. */

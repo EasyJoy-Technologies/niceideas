@@ -1,3 +1,4 @@
+import { mayHoldUnstorable, storableJson } from "@/server/util/unicode-text";
 import { ApiError, badRequest } from "./errors";
 
 /** Default cap for JSON bodies (a 100k-char document is well below this). */
@@ -24,13 +25,19 @@ export async function readRawBody(request: Request, maxBytes: number): Promise<U
   return new Uint8Array(Buffer.concat(chunks));
 }
 
-/** Parses JSON bytes; malformed or empty → 400 `request.invalid_json`. */
+/**
+ * Parses JSON bytes; malformed or empty → 400 `request.invalid_json`. Strings come back storable
+ * (U+0000 and lone surrogates → U+FFFD, unicode-text.ts): valid JSON PostgreSQL cannot store never fails a write.
+ */
 export function parseJsonBytes(bytes: Uint8Array): unknown {
+  const text = Buffer.from(bytes).toString("utf8");
+  let value: unknown;
   try {
-    return JSON.parse(Buffer.from(bytes).toString("utf8"));
+    value = JSON.parse(text);
   } catch {
     throw badRequest("request.invalid_json");
   }
+  return mayHoldUnstorable(text) ? storableJson(value) : value;
 }
 
 /** Reads a JSON body with a hard byte limit. */

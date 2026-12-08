@@ -20,7 +20,13 @@ Base: `https://niceideas.app/api/internal/v1/nicenote` (staging `https://t.nicei
 - Errors: `{ "error": { "code", "status", "details?" } }`. Besides the contract: 400 `request.invalid` /
   `request.invalid_json` / `media.grant_invalid`, 401 `signature.invalid` / `signature.expired` / `nonce.replayed`,
   403 `service.not_allowed`, 404 `post.not_found`, 409 `share.conflict` (share id of another user) /
-  `user.deleting` / `post.frozen` / `post.stale_update` / `post.removed` / `post.unpublished`, 413 `request.too_large` (> 8 MB).
+  `user.deleting` / `post.frozen` / `post.stale_update` / `post.removed` / `post.unpublished`, 413 `request.too_large` (> 8 MB),
+  422 `document.invalid` `{ reason: "unstorable_text" }` (content the database still refuses; permanent, never 5xx).
+- Characters (v1.0.102, contract §6 passes text as is): every string of a request body has U+0000 and lone surrogates
+  (U+D800–U+DFFF without a pair) **replaced by U+FFFD** before anything is stored (`src/server/util/unicode-text.ts`,
+  applied in `parseJsonBytes`) — PostgreSQL text / jsonb cannot hold them; lengths and positions stay the same. Other
+  control characters are stored as sent, but never output: pages, share cards / meta (`escapeHtml`), summary, title and
+  search text drop U+0001–U+0008, U+000B, U+000C, U+000E–U+001F, U+007F (tab, newline, CR kept).
 - Account deletion (v1.0.70): during the cooling-off period `POST /posts` answers 409 `user.deleting`; a content
   push is **accepted and kept offline** (status `author_deleting`, goes live when the deletion is cancelled). After
   `deletion_completed` every call for the user answers 409 `user.deleting` (or 404 for its deleted posts).

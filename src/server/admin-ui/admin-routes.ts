@@ -14,6 +14,7 @@ import { renderStatusPage } from "@/server/share/status-page";
 import { getMediaStores } from "@/server/storage";
 import { loadSection } from "./admin-load";
 import { ADMIN_SECTIONS, type AdminContext, type AdminSection } from "./shell";
+import { safeError } from "@/server/util/safe-error";
 
 const see = (location: string) => new Response(null, { status: 303, headers: { Location: location, "Cache-Control": "no-store" } });
 
@@ -44,7 +45,7 @@ async function bulk(form: FormData, actorId: string, backTo: (query: string) => 
   try {
     result = await runBulkAction(moderationRuntime(), actorId, input);
   } catch (err) {
-    console.error(`[admin] bulk action failed errorId=${randomUUID()}`, err);
+    console.error(`[admin] bulk action failed errorId=${randomUUID()}`, safeError(err));
   }
   console.info(JSON.stringify({ event: "admin_action", action: BULK_ACTION, ...(result ?? { op: input.op, ok: false }) }));
   if (!result) return backTo("n=failed");
@@ -72,7 +73,7 @@ export async function adminActionRoute(request: Request): Promise<Response> {
   const action = String(form.get("action") ?? "");
   if (action === BULK_ACTION) return bulk(form, viewer!.user_id, backTo);
   if (action === APP_SETTINGS_ACTION) {
-    const ok = canConfigure(role) && (await applyAppSettings(db, viewer!.user_id, form).catch((err) => (console.error(`[admin] app settings failed errorId=${randomUUID()}`, err), false)));
+    const ok = canConfigure(role) && (await applyAppSettings(db, viewer!.user_id, form).catch((err) => (console.error(`[admin] app settings failed errorId=${randomUUID()}`, safeError(err)), false)));
     console.info(JSON.stringify({ event: "admin_action", action, ok }));
     return to(ok ? "done" : "failed");
   }
@@ -82,7 +83,7 @@ export async function adminActionRoute(request: Request): Promise<Response> {
     console.info(JSON.stringify({ event: "admin_action", action, ok }));
     return to(ok ? "done" : "failed");
   } catch (err) {
-    console.error(`[admin] action failed errorId=${randomUUID()}`, err);
+    console.error(`[admin] action failed errorId=${randomUUID()}`, safeError(err));
     return to("failed");
   }
 }

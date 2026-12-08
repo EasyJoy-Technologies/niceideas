@@ -138,6 +138,30 @@ describe("NiceNote source API: share lifecycle", () => {
     expect((await json(await push(post.id, { sourceRevision: 5, document: doc({ type: "text", text: "same revision, new text" }) }))).body.changed).toBe(true);
   });
 
+  it("stores text PostgreSQL cannot hold (U+0000, lone surrogates) as U+FFFD; control characters never reach the page", async () => {
+    const p = (await json(await create(share("nn-user")))).body.post;
+    // Raw JSON so the escapes reach the server exactly as the backend sends them (contract §6: text is passed as is).
+    const text = "PK\\u0003\\u0004\\u0014\\u0000\\u0000 zip\\ud800 body\\u0001\\u001f\\u007f\\tend";
+    const raw = `{"sourceRevision":1,"document":{"version":1,"title":"Zip\\u0000 note\\u0002","blocks":[{"type":"text","text":"${text}"},{"type":"rich","lines":[{"kind":"paragraph","runs":[{"text":"run\\u0000\\udc00\\u000b"}]}]}]}}`;
+    const path = `/posts/${p.id}/content`;
+    const req = new Request(`${BASE}${path}`, { method: "PUT", headers: { ...serviceHeaders(KEY, SERVICE, "PUT", `/api/internal/v1/nicenote${path}`, raw), "content-type": "application/json" }, body: raw });
+    const res = await json(await PUT(req, params({ id: p.id })));
+    expect([res.status, res.body.post.status]).toEqual([200, "active"]);
+    const row = await ctx.db.selectFrom("post").innerJoin("post_revision as r", "r.id", "post.current_revision_id").select(["r.document", "post.title", "post.summary", "post.search_text"]).where("post.id", "=", p.id).executeTakeFirstOrThrow();
+    const stored = row.document as { title: string; blocks: [{ text: string }, { lines: [{ runs: [{ text: string }] }] }] };
+    expect(stored.title).toBe("Zip\uFFFD note\u0002");
+    expect(stored.blocks[0].text).toBe("PK\u0003\u0004\u0014\uFFFD\uFFFD zip\uFFFD body\u0001\u001f\u007f\tend");
+    expect(stored.blocks[1].lines[0].runs[0].text).toBe("run\uFFFD\uFFFD\u000b");
+    for (const derived of [row.title, row.summary, row.search_text]) expect(derived).not.toMatch(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/);
+    const { html, status } = await page(p.url.split("/p/")[1]);
+    expect(status).toBe(200);
+    expect(html).not.toMatch(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/);
+    expect(html).toContain("PK\uFFFD\uFFFD zip\uFFFD body\tend");
+    expect(html).toContain("Zip\uFFFD note");
+    // The same content again is a no-op (the backend's hourly retry after the fix).
+    expect((await json(await PUT(new Request(`${BASE}${path}`, { method: "PUT", headers: { ...serviceHeaders(KEY, SERVICE, "PUT", `/api/internal/v1/nicenote${path}`, raw), "content-type": "application/json" }, body: raw }), params({ id: p.id })))).body.changed).toBe(false);
+  });
+
   it("uses stored media by ref, queues the others with their grant, refuses foreign grant URLs", async () => {
     await uploadAs(ctx, "nn-user", await jpegWithExif(), "ref-stored");
     const blocks = [

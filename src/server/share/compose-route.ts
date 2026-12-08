@@ -9,6 +9,7 @@ import { BodyTooLargeError } from "@/server/util/temp-file";
 import { publishFromWeb, readComposeForm } from "@/server/posts/web-compose";
 import { getMediaStores } from "@/server/storage";
 import { COMPOSE_ERRORS, type ComposeError } from "./compose-box";
+import { safeError } from "@/server/util/safe-error";
 
 const see = (location: string) => new Response(null, { status: 303, headers: { Location: location, "Cache-Control": "no-store" } });
 
@@ -47,7 +48,7 @@ export async function composeRoute(request: Request): Promise<Response> {
     return see(`/p/${post.slug}`);
   } catch (err) {
     const code = composeErrorOf(err);
-    if (code === "failed") console.error(`[compose] failed errorId=${randomUUID()}`, err);
+    if (code === "failed") console.error(`[compose] failed errorId=${randomUUID()}`, safeError(err));
     const keep = quote && code !== "quote_gone" ? `&quote=${encodeURIComponent(quote)}` : "";
     return see(`/?compose=${COMPOSE_ERRORS.includes(code) ? code : "failed"}${keep}#compose`);
   }
