@@ -69,16 +69,18 @@
   src="https://niceideas.app/p/{slug}/embed?frame=1&theme=dark&hl=zh-Hans"></iframe>
 ```
 
+网页版现在没有设 CSP；以后要加的话，`frame-src` 和 `form-action` 都要放行 NiceIdeas。
+
 **状态通知**：iframe 外面看不到页面是否正常，所以嵌入页加载后发一条 `postMessage`，只发给放行的地址：`{ source: "niceideas", type: "embed", slug, state }`，`state` 为 `ok` / `preparing` / `locked` / `not_found` / `gone`。接收时请核对 `event.origin`。
 
 ## 6. 第 2 步：查看票（网页版看非公开帖子）
 
 **谁签发、谁校验**：后台确认「这条分享是这个用户的」；NiceIdeas 签发、保存、校验。和 §10 登录票的分工相同，但两种票分开存，互相不能通用：查看票换不到登录会话。
 
-1. 网页版服务器 → 后台：`POST /v1/niceideas/shares/{note_id}/view-ticket`（用户的 access token）。
+1. 网页版服务器 → 后台：`POST /v1/niceideas/shares/{note_id}/view-tickets`（用户的 access token，鉴权同契约 §2）。五种可见范围都签发，不只是非公开的三种：网页版手里的可见范围可能是旧的。
 2. 后台核对分享归属 → NiceIdeas：`POST /posts/{id}/view-tickets` `{ userId }`（签名同契约 §3.1）。NiceIdeas 再核对 `userId` 就是作者，返回 201 `{ ticket, expiresAt, embedUrl }`。
-3. 后台原样返回 `{ ticket, embed_url, expires_at }`，`Cache-Control: no-store`。
-4. 网页版用隐藏表单 `POST` 到 iframe（`target="ni-share"`），`embed_url` 后面加 `frame=1&theme=…&hl=…`，表单里只有 `ticket`。
+3. 后台返回 200 `{ ok: true, data: { ticket, embed_url, expires_at } }`，`Cache-Control: no-store`。`embed_url` 已带 `frame=1`。
+4. 网页版用隐藏表单 `POST` 到 iframe（`target="ni-share"`），`embed_url` 后面加 `&theme=…&hl=…`，表单里只有 `ticket`。提交前核对 `embed_url` 和 `share.url` 是同一个域名。
 5. NiceIdeas 直接返回页面，不跳转、不写 Cookie、不读 Cookie。
 
 | 要求 | 做法 |
@@ -88,17 +90,35 @@
 | 不进日志和 Referer | 票在表单正文里，不在网址里；日志只记结果类别 |
 | 别的网站拿去用 | 带票的页面也只能嵌在放行的地址里（`frame-ancestors`）；票本身不改任何数据。不检查 `Origin`：乐趣记事本网页版的 `Referrer-Policy` 是 `same-origin`，跨站表单提交时浏览器发的 `Origin` 是 `null` |
 
-错误：不是作者或帖子不存在 → 404；帖子已删除 / 已下架 → 409 `post.unpublished` / `post.removed`；账号注销中 → 409 `user.deleting`。后台沿用 §2.7 的错误码；拿不到票时，网页版只给「在新标签页中打开」。
+**NiceIdeas 返回给后台的错误**
+- 帖子不存在 → 404 `post.not_found`。
+- `userId` 不是作者 → **403 `post.not_author`**（新增）。不能和上一条共用 404：后台收到 404 会把分享记为已撤回。正常情况下不会出现。
+- 已删除 → 409 `post.unpublished`；已下架 → 409 `post.removed`；账号注销中 → 409 `user.deleting`。
+
+**后台返回给网页版的错误**（沿用契约 §2.7，不新增）
+
+| 情况 | 返回 |
+|---|---|
+| 没有分享、已撤回、帖子不存在或已删除 | 404 `share.not_found`（后两种同时记为已撤回） |
+| 已下架 | 409 `share.post_removed` |
+| 注销流程中 | 403 `share.forbidden` |
+| 帖子还没建好、NiceIdeas 超时或出错、`post.not_author` | 503 `share.unavailable` |
+| 太频繁 | 429 `share.rate_limited` |
+
+拿不到票时，网页版只给「在新标签页中打开」。
+
+**限流和超时**：每用户每分钟 60 次，单独计数。后台等 NiceIdeas 最多 1.5 秒，网页版整体等 3 秒。每次调用签发一张新票（不幂等）；后台断线重发时可能多出一张没人用的票，60 秒后失效。
 
 **图片和音频**：非公开帖子的媒体走 `/p/{slug}/media/{key}`，现在靠登录 Cookie 认人。带票打开的页面里，每个地址带 `exp` 和 `sig`：1 小时有效，只对这一个文件有效。每次读取仍检查帖子还在、文件还属于它；删除帖子后立刻失效。
 - 这个地址会出现在网页和访问日志里，这是图片标签绕不开的。拿到它的人 1 小时内能看这一个文件，看不到帖子。
 - staging 的 nginx 已经会把带 `sig=` 的网址抹掉参数再记日志；**生产的 nginx 没有这条规则，会记下完整网址**。建议第 2 步上线时补上同样的规则，需要单独确认一次 nginx 重载。
 - 页面开着超过 1 小时，没加载过的图片和音频会打不开，重新打开即可。
 
-**刷新**：票只能用一次。切换主题、语言或重新加载时，网页版要重新取票再提交。「准备中」页带票时不自动刷新，收到 `state: "preparing"` 后隔几秒取新票重试。
+**刷新**：票只能用一次。切换主题、语言或重新加载时，网页版要重新取票再提交。「准备中」页带票时不自动刷新，收到 `state: "preparing"` 后至少隔 5 秒再取新票重试，并设次数上限。
 
 考虑过、没有采用的做法：
 - 分区 Cookie（`SameSite=None; Partitioned`）：用户关掉第三方 Cookie 或浏览器较旧时不可靠，而且等于在 iframe 里登录，权限比「看一篇」大得多。
+- 后台自己签票、NiceIdeas 只验签：少一次调用，但要多一把密钥，用过的票仍要记录。
 - 票放在网址里：会进日志、历史记录和 Referer。
 - 网页版服务器代取页面再显示：别人写的评论会跑在 `nicenoteapp.com` 自己的域名下，风险更大。
 
@@ -108,8 +128,10 @@
 |---|---|---|---|
 | 1 | NiceIdeas | `/embed` 页面、`frame=1`、响应头、主题和语言参数、各种状态页、状态通知；加一项环境配置，不改数据库 | **nicenote 可以开始接**：App 全部可见范围；网页版的公开、有链接的人 |
 | 2a | NiceIdeas | 签发查看票、带票打开、媒体签名；新增一张表 | 后台可以联调 |
-| 2b | 后台 | `POST /v1/niceideas/shares/{note_id}/view-ticket`，更新契约 | 网页版的其余三种 |
+| 2b | 后台 | `POST /v1/niceideas/shares/{note_id}/view-tickets` | 网页版的其余三种 |
 | 2c | NiceIdeas | 生产 nginx 日志规则（单独确认） | — |
+
+第 2 步先改契约再写代码：Xianglin 确认后，由 nicematrix-system 在 `niceideas-share.md` 加 §11，并在 §3 的幂等规则里写明例外。后台不加新开关，所以每个环境都必须 **2a 先上、2b 后上**。
 
 每一步都先上 staging，nicenote 接好、试过，再确认上生产。
 
@@ -132,4 +154,4 @@ App 接第 1 步：兑换登录票时 `next` 填 `/p/{slug}/embed?theme=…&hl=�
 
 **nicenote**：网页版 README 里只有 `nicenoteapp.com` 和 `staging.nicenoteapp.com` 两个地址，方案按这两个写；如果还有别的，请告诉我。
 
-**后台**：§6 的两个接口（2026-12-30 已请 nicematrix-system 核对，回复后补在这里）。
+**后台**：nicematrix-system 2026-12-30 核对过，接口可以这样加，网页版的令牌能直接用，意见已写进 §6 和 §7。图片签名和 nginx 日志规则不在它的核对范围内。后台动手和上生产都要等 Xianglin 确认。
