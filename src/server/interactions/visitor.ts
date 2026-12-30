@@ -1,21 +1,12 @@
-import { createHmac, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { getConfig } from "@/server/config/env";
 import { readCookie, serializeCookie } from "@/server/http/cookies";
+import { keyedHash } from "@/server/util/keyed-hash";
 
 /** Long-lived random browser id (no personal data); only its keyed hash is stored. */
 export const VISITOR_COOKIE = "ni_vid";
 const VISITOR_MAX_AGE = 400 * 86_400;
 const VID = /^[A-Za-z0-9_-]{22}$/;
-const DEV_SECRET = "niceideas-development-only-interaction-secret";
-
-function secret(): string {
-  return getConfig().INTERACTION_SECRET ?? DEV_SECRET;
-}
-
-function keyed(kind: string, value: string): string {
-  return createHmac("sha256", secret()).update(`${kind}:${value}`).digest("base64url").slice(0, 32);
-}
-
 /** Visitor of an interaction request: hashed browser id and network address. */
 export type Visitor = {
   /** `v:<hash>` of the browser cookie (stable across visits). */
@@ -31,13 +22,13 @@ export function clientIp(headers: Headers): string {
 }
 
 export function ipHash(headers: Headers): string {
-  return keyed("ip", clientIp(headers));
+  return keyedHash("ip", clientIp(headers));
 }
 
 /** Reads the visitor without issuing a cookie (page rendering). */
 export function peekVisitorKey(headers: Headers): string | null {
   const vid = readCookie(headers.get("cookie"), VISITOR_COOKIE);
-  return vid && VID.test(vid) ? `v:${keyed("vid", vid)}` : null;
+  return vid && VID.test(vid) ? `v:${keyedHash("vid", vid)}` : null;
 }
 
 export function visitorOf(request: Request): Visitor {
@@ -47,7 +38,7 @@ export function visitorOf(request: Request): Visitor {
     vid = randomBytes(16).toString("base64url");
     setCookie = serializeCookie(VISITOR_COOKIE, vid, { maxAge: VISITOR_MAX_AGE });
   }
-  return { key: `v:${keyed("vid", vid)}`, ipHash: ipHash(request.headers), setCookie };
+  return { key: `v:${keyedHash("vid", vid)}`, ipHash: ipHash(request.headers), setCookie };
 }
 
 /** Cookie-authenticated writes must come from our own pages (CSRF guard). */

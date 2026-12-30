@@ -55,6 +55,10 @@ export const shareSettingsBody = z.object({
 export type CreateShareInput = z.infer<typeof createShareBody>;
 export type PushContentInput = z.infer<typeof pushContentBody>;
 export type ShareSettingsInput = z.infer<typeof shareSettingsBody>;
+/** POST /posts/{id}/view-tickets (contract §11.2). */
+export const viewTicketBody = z.object({ userId: z.string().min(1).max(128) });
+
+export type ViewTicketInput = z.infer<typeof viewTicketBody>;
 export type WebTicketInput = z.infer<typeof webTicketBody>;
 
 export function parseBody<T>(schema: z.ZodType<T>, input: unknown): T {

@@ -4,8 +4,9 @@ import { COMMENT_MAX_CHARS, NAME_MAX_CHARS } from "@/server/interactions/comment
 import { REPORT_REASONS } from "@/server/interactions/reports";
 import { escapeHtml } from "@/server/render/escape";
 import type { ChromeContext } from "./chrome";
-import { openPostAction, openPostComposer } from "./embed-actions";
+import { openPostAction, openPostComposer, openPostHref } from "./embed-actions";
 import { icon } from "./icons";
+import { isOpenToAll } from "@/server/posts/visibility";
 import { avatarHtml, profilePath } from "./profile-bits";
 import type { CommentThread, PageInteractions } from "./load-interactions";
 
@@ -102,7 +103,10 @@ export function commentsSection(ctx: ChromeContext, post: Post, data: PageIntera
   const list = data.threads.length
     ? data.threads.map((th) => thread(ctx, post, th, data)).join("")
     : data.page === 1 ? `<p class="ni-note">${escapeHtml(t("share.comments.empty"))}</p>` : "";
-  const more = data.hasMore ? `<a class="ni-cmt-more" href="${escapeHtml(`${path}${path.includes("?") ? "&" : "?"}cpage=${data.page + 1}#comments`)}">${escapeHtml(t("share.comments.more"))}</a>` : "";
+  const next = `${path}${path.includes("?") ? "&" : "?"}cpage=${data.page + 1}#comments`;
+  // From the iframe the next page is on NiceIdeas; posts not open to everyone need the visitor signed in there.
+  const moreHref = ctx.embed?.frame && !isOpenToAll(post.visibility) ? openPostHref({ ...ctx, path: next }) : next;
+  const more = data.hasMore ? `<a class="ni-cmt-more" href="${escapeHtml(moreHref)}">${escapeHtml(t("share.comments.more"))}</a>` : "";
   return (
     `<section class="ni-card ni-comments" id="comments"><h2>${escapeHtml(t("share.comments.title"))} <span>${post.comment_count}</span></h2>` +
     `${composer(ctx, post)}<div class="ni-cmt-list">${list}</div>${more}</section>`

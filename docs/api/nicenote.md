@@ -12,6 +12,7 @@ Base: `https://niceideas.app/api/internal/v1/nicenote` (staging `https://t.nicei
 | POST | `/posts` | `src/server/nicenote/create-share.ts` |
 | PUT | `/posts/{id}/content` | `src/server/nicenote/push-content.ts` |
 | PATCH / DELETE / GET | `/posts/{id}` | `src/server/nicenote/manage-share.ts` |
+| POST | `/posts/{id}/view-tickets` (contract §11.2, v1.0.104) | `src/server/nicenote/view-ticket.ts` |
 | POST | `/web-tickets` (contract §10.2, v1.0.78) | `src/server/nicenote/web-ticket.ts` |
 
 - Signature: `X-NM-*` HMAC (contract §3.1), `src/server/service-auth/` — byte-for-byte the backend's
@@ -48,12 +49,25 @@ header, footer, side columns, cookie banner, share button or the post's "⋯"; c
   one-time ticket below (`next` = this path). Likes, comments, reposts, bookmarks in place. Never framable.
 - **Web iframe**: add `frame=1`. Framable only by `EMBED_PARENT_ORIGIN`; cookies are ignored and the page is read-only: like,
   repost, bookmark, comment and reply open `/auth/sign-in?next=/p/{slug}` in a new tab (mainland China: `/p/{slug}`), other
-  links open in a new tab too. Public and link posts show; private → 404, followers / friends → 403 lock page (until step 2).
+  links open in a new tab too. Public and link posts show; private → 404, followers / friends → 403 lock page, unless opened with a view ticket (below).
 - `sandbox` needs `allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox`.
 - The iframe page posts one message to `EMBED_PARENT_ORIGIN` after loading (check `event.origin`):
   `{ source: "niceideas", type: "embed", slug, state }`, `state` = `ok` / `preparing` (reloads itself every 5 s) / `locked` /
-  `not_found` / `gone`. No message within a few seconds = the page did not load.
+  `not_found` / `gone` / `ticket_invalid`. No message within a few seconds = the page did not load.
 - Status codes as on the normal page (200 / 403 / 404 / 410). Page background: light `#FFFFFF`, dark `#171A21`.
+
+### View tickets: the author's other posts in the iframe (contract §11, v1.0.104)
+- **Issue** `POST /posts/{id}/view-tickets` `{ userId }`: 201 `{ ticket, expiresAt, embedUrl }` (`embedUrl` has `frame=1`). 404
+  `post.not_found`, 403 `post.not_author`, 409 `post.unpublished` / `post.removed` / `user.deleting`. 60 s, once, one post; not
+  idempotent. Table `view_ticket` (SHA-256 only), purged daily.
+- **Open** `POST <embedUrl>&theme=…&hl=…`, form `ticket=…` (≤ 1 KB): always the read-only page, `Cache-Control: no-store`, cookies
+  neither read nor written, `Origin` not checked (NiceNote web sends `null`). `preparing` does not reload itself: ask for a new
+  ticket after ≥ 5 s.
+- **Bad ticket** (expired, used, unknown, another post's): a post open to everyone shows anyway (`ok`); otherwise the ordinary 404 / 403
+  page with `state: "ticket_invalid"`, the same for posts that do not exist. NiceNote web: one new ticket, then "open in a new tab".
+- **Media** of followers-only / friends-only / private posts on that page: `/p/{slug}/media/{key}?sig=<expiry>.<hash>`, one file, one hour, while the
+  post is live. Access logs must drop `sig`.
+- Logs (`event: "view_ticket"`): `action: "issue"`; `action: "view"` with `result` `ok` / `expired` / `used` / `unknown` / `other_post`.
 
 ## Signing the app's WebView in: one-time tickets (contract §10, v1.0.78)
 Plan `docs/plan/2026-10-26-app-sign-in-ticket.md` (Xianglin 2026-10-26 21:47, including mainland China).

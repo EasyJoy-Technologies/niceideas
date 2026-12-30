@@ -21,3 +21,8 @@ export interface WebTicketTable {
   expires_at: Timestamp;
   used_at: ColumnType<Date | null, Date | string | null | undefined, Date | string | null>;
 }
+
+/** One-time view ticket of one post for its author (contract niceideas-share.md §11). */
+export interface ViewTicketTable extends WebTicketTable {
+  post_id: string;
+}

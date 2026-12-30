@@ -21,8 +21,8 @@ async function render(request: Request, page: ChromeContext, slug: string): Prom
   const viewerId = page.viewer?.user_id ?? null;
   const follows = async (authorId: string) => (viewerId ? (await followingAmong(db, viewerId, [authorId])).has(authorId) : false);
   // Private posts: their author only; everyone else gets the page of a nonexistent post. Followers-only /
-  // friends-only posts: the lock page for viewers outside their audience.
-  const result = await loadSharePost(db, slug, viewerId);
+  // friends-only posts: the lock page for viewers outside their audience. A view ticket counts for reading only.
+  const result = await loadSharePost(db, slug, viewerId ?? page.embed?.ticket?.userId ?? null);
   if (result.state === "not_found") return { html: renderStatusPage(withEmbedState(page, "not_found"), "notFound"), status: 404 };
   if (result.state === "gone") return { html: renderStatusPage(withEmbedState(page, "gone"), result.reason), status: 410 };
   if (result.state === "preparing") return { html: renderPreparingPage(withEmbedState(page, "preparing"), result.post, result.author), status: 200 };

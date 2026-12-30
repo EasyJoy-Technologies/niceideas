@@ -91,7 +91,7 @@ function backLink(ctx: ChromeContext): string {
 function bodyHtml(ctx: ChromeContext, data: SharePost): string {
   const { t } = ctx.intl;
   if (data.document.blocks.length === 0) return `<p class="ni-empty-body">${escapeHtml(t("share.post.empty"))}</p>`;
-  return renderDocumentHtml(data.document, data.media, mediaUrlFor(data.post), {
+  return renderDocumentHtml(data.document, data.media, mediaUrlFor(data.post, !!ctx.embed?.ticket?.userId), {
     jobs: data.jobs,
     locale: ctx.intl.locale,
     labels: { processing: t("share.media.processing"), unavailable: t("share.media.unavailable"), longImage: t("share.media.longImage") },
@@ -142,7 +142,8 @@ export function renderPostPage(ctx: ChromeContext, data: SharePost, social: Page
 
 /**
  * A just-shared NiceNote post whose content has not arrived yet (usually a second or two):
- * author and a short note, never indexed, no actions. The page refreshes itself once.
+ * author and a short note, never indexed, no actions. The page refreshes itself (not when opened with a view
+ * ticket: that is used up, the embedding page asks for a new one).
  */
 export function renderPreparingPage(ctx: ChromeContext, post: Post, author: Profile): string {
   const { t } = ctx.intl;
@@ -151,7 +152,7 @@ export function renderPreparingPage(ctx: ChromeContext, post: Post, author: Prof
     `<div class="ni-body"><p class="ni-empty-body"><b>${escapeHtml(t("share.post.preparing.title"))}</b><br>${escapeHtml(t("share.post.preparing.body"))}</p></div></article></main>`;
   return renderPage(ctx, {
     title: `${t("share.post.preparing.title")} · ${GLOSSARY.brand}`,
-    head: '<meta name="robots" content="noindex"><meta http-equiv="refresh" content="5">',
+    head: `<meta name="robots" content="noindex">${ctx.embed?.ticket ? "" : '<meta http-equiv="refresh" content="5">'}`,
     main,
     tabBar: false,
   });

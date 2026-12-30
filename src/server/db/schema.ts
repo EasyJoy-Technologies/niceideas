@@ -1,7 +1,7 @@
 import type { ColumnType, Generated, Insertable, JSONColumnType, Selectable, Updateable } from "kysely";
 import type { CreatedAt, DefaultedTimestamp, JsonColumn, SourceAppNamesColumn, Timestamp } from "./schema-columns";
 import type { AccountEventTable, DeletedAccountTable } from "./schema-accounts";
-import type { WebSessionTable, WebTicketTable } from "./schema-auth";
+import type { ViewTicketTable, WebSessionTable, WebTicketTable } from "./schema-auth";
 import type { PostBookmarkTable, PostRepostTable } from "./schema-social";
 import type { ApiClientTable, SourceAppTable } from "./schema-apps";
 import type { AvatarJobTable, CdnPurgeTable, MediaJobTable, MediaUploadTable, OutboxTable, ServiceNonceTable } from "./schema-share";
@@ -261,6 +261,7 @@ export interface Database {
   deleted_account: DeletedAccountTable;
   web_session: WebSessionTable;
   web_ticket: WebTicketTable;
+  view_ticket: ViewTicketTable;
   post_bookmark: PostBookmarkTable;
   post_repost: PostRepostTable;
   pow_used: PowUsedTable;

@@ -27,6 +27,7 @@ import * as m0025 from "./0025_source_apps";
 import * as m0026 from "./0026_post_audience";
 import * as m0027 from "./0027_post_link_visibility";
 import * as m0028 from "./0028_post_preparing_idx";
+import * as m0029 from "./0029_view_tickets";
 
 /**
  * Static registry (bundler-friendly; no filesystem scanning at runtime).
@@ -61,6 +62,7 @@ const MIGRATIONS: Record<string, Migration> = {
   "0026_post_audience": m0026,
   "0027_post_link_visibility": m0027,
   "0028_post_preparing_idx": m0028,
+  "0029_view_tickets": m0029,
 };
 
 export const migrationProvider: MigrationProvider = {

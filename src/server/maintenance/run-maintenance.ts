@@ -6,6 +6,7 @@ import { purgeSpentChallenges } from "@/server/db/repos/pow";
 import { purgeDeliveredOutbox } from "@/server/db/repos/outbox";
 import { purgeExpiredServiceNonces } from "@/server/db/repos/service-nonces";
 import { purgeExpiredSessions } from "@/server/db/repos/sessions";
+import { purgeExpiredViewTickets } from "@/server/db/repos/view-tickets";
 import { purgeExpiredWebTickets } from "@/server/db/repos/web-tickets";
 import { deleteMediaRows, deletePosts, listDeletableMedia, listExpiredPosts, listStalePreparingPosts, listStrayPublicMedia, mediaOfPosts, purgeExpiredBans } from "@/server/db/repos/maintenance";
 import { mediaKeys } from "@/server/media/keys";
@@ -65,7 +66,7 @@ export async function runMaintenance(db: Db, stores: MediaStores): Promise<Maint
   report.idempotencyPurged = await purgeExpiredIdempotency(db);
   report.bansExpired = await purgeExpiredBans(db);
   report.sessionsExpired = await purgeExpiredSessions(db);
-  report.ticketsExpired = await purgeExpiredWebTickets(db);
+  report.ticketsExpired = (await purgeExpiredWebTickets(db)) + (await purgeExpiredViewTickets(db));
   report.challengesExpired = await purgeSpentChallenges(db);
   report.noncesExpired = await purgeExpiredServiceNonces(db);
   report.outboxPurged = await purgeDeliveredOutbox(db, OUTBOX_KEEP_DAYS);

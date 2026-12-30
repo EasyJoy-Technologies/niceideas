@@ -72,7 +72,7 @@ export function htmlResponse(html: string, status: number, embed?: EmbedContext)
     status,
     headers: {
       "Content-Type": "text/html; charset=utf-8",
-      "Cache-Control": "private, no-cache",
+      "Cache-Control": embed?.ticket ? "no-store" : "private, no-cache",
       Vary: "Accept-Language, Cookie, CF-IPCountry",
       "Content-Security-Policy": contentSecurityPolicy(embed),
       "X-Content-Type-Options": "nosniff",

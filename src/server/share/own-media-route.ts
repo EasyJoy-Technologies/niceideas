@@ -6,6 +6,7 @@ import { findPostBySlug } from "@/server/db/repos/posts";
 import { findProfile } from "@/server/db/repos/profiles";
 import { listRevisionMediaIds } from "@/server/db/repos/revisions";
 import { publicUrl, renditionsOf } from "@/server/media/keys";
+import { isMediaSignatureValid, MEDIA_SIGNATURE_PARAM } from "@/server/posts/media-signature";
 import { SLUG_PATTERN } from "@/server/posts/slug";
 import { canSee } from "@/server/posts/visibility";
 import { getMediaStores } from "@/server/storage";
@@ -16,13 +17,13 @@ const NO_STORE = { "Cache-Control": "no-store" };
 const notFound = () => new Response(null, { status: 404, headers: NO_STORE });
 
 /**
- * The rendition `key` of a media the post's current revision uses, when the viewer may see the post; undefined
- * otherwise. Like the page: live posts of active accounts only.
+ * The rendition `key` of a media the post's current revision uses, when the viewer may see the post (or `signed`:
+ * the address proves it, posts/media-signature.ts); undefined otherwise. Like the page: live posts of active accounts only.
  */
-async function renditionOfPost(slug: string, key: string, viewerId: string | null) {
+async function renditionOfPost(slug: string, key: string, viewerId: string | null, signed: boolean) {
   const db = getDb();
   const post = await findPostBySlug(db, slug);
-  if (!post || post.status !== "active" || !post.current_revision_id || !(await canSee(db, post, viewerId))) return undefined;
+  if (!post || post.status !== "active" || !post.current_revision_id || !(signed || (await canSee(db, post, viewerId)))) return undefined;
   if ((await findProfile(db, post.author_id))?.status !== "active") return undefined;
   const media = await findMediaByIds(db, await listRevisionMediaIds(db, post.current_revision_id));
   for (const m of media) {
@@ -35,7 +36,7 @@ async function renditionOfPost(slug: string, key: string, viewerId: string | nul
 /**
  * GET /p/{slug}/media/{key}: media of a post that is not public, for whoever may see it (posts/visibility.ts:
  * anyone, also signed out, for link posts; signed in: its author, and its followers / friends for followers-only /
- * friends-only posts) — everyone else gets 404. Read from the private store with single byte ranges (audio seeking); media that are public anyway
+ * friends-only posts; signed address: from a page opened with a view ticket) — everyone else gets 404. Read from the private store with single byte ranges (audio seeking); media that are public anyway
  * (also used by a public post) redirect to the public domain. Never stored by shared caches.
  */
 export async function ownMediaResponse(request: Request, slug: string, keyParts: string[]): Promise<Response> {
@@ -46,8 +47,9 @@ export async function ownMediaResponse(request: Request, slug: string, keyParts:
   } catch {
     return notFound();
   }
-  const viewer = await sessionProfile(getDb(), request.headers);
-  const found = await renditionOfPost(slug, key, viewer?.user_id ?? null);
+  const signed = isMediaSignatureValid(slug, key, new URL(request.url).searchParams.get(MEDIA_SIGNATURE_PARAM));
+  const viewer = signed ? null : await sessionProfile(getDb(), request.headers);
+  const found = await renditionOfPost(slug, key, viewer?.user_id ?? null, signed);
   if (!found) return notFound();
   if (found.media.public_at) return new Response(null, { status: 302, headers: { Location: publicUrl(key), ...NO_STORE } });
   try {
