@@ -1,6 +1,6 @@
 # 帖子页「嵌入」样式（给乐趣记事本「我的分享」宽屏用）
 
-2026-12-30 · 状态：**Xianglin 2026-12-30 已确认，两步都做；第 1 步已在 v1.0.103 写好，未部署** · 提出方：nicenote（`NiceNote/master/nicenote/docs/mockups/my-shares-wide-1230/`）
+2026-12-30 · 状态：**Xianglin 2026-12-30 已确认，两步都做；第 1 步 v1.0.103 已上 staging 和生产（2026-12-30）** · 提出方：nicenote（`NiceNote/master/nicenote/docs/mockups/my-shares-wide-1230/`）
 
 效果图：`docs/design/mockups/embed/`（`1-light.jpg` 浅色、`2-dark.jpg` 深色，各 420 / 760 / 1140；`3-states.jpg` App 内、仅自己可见、准备中、不可见）。用 staging 的真实帖子和现有样式画的，评论和数字是示例。
 
