@@ -4,6 +4,7 @@ import { COMMENT_MAX_CHARS, NAME_MAX_CHARS } from "@/server/interactions/comment
 import { REPORT_REASONS } from "@/server/interactions/reports";
 import { escapeHtml } from "@/server/render/escape";
 import type { ChromeContext } from "./chrome";
+import { openPostAction, openPostComposer } from "./embed-actions";
 import { icon } from "./icons";
 import { avatarHtml, profilePath } from "./profile-bits";
 import type { CommentThread, PageInteractions } from "./load-interactions";
@@ -31,12 +32,17 @@ function commentItem(ctx: ChromeContext, post: Post, c: CommentRow, liked: boole
   const profile = !anonymous && c.author_handle && !ctx.restricted ? profilePath(c.author_handle) : null;
   const nameHtml = profile ? `<a class="ni-name" href="${profile}">${escapeHtml(name)}</a>` : `<span class="ni-name">${escapeHtml(name)}</span>`;
   // Private posts (their author only): like and reply, nothing to report.
-  const report = post.visibility === "private" ? "" : `<span class="ni-sp"></span><button type="button" class="ni-act" data-report="${c.id}" aria-label="${escapeHtml(t("share.action.report"))}">${icon("more")}</button>`;
-  const actions =
-    `<div class="ni-cmt-actions"><button type="button" class="ni-act" data-like="comment" data-id="${c.id}" aria-pressed="${liked}" aria-label="${escapeHtml(t("share.action.like"))}">` +
-    `${icon("heart")}<span>${c.like_count || ""}</span></button>` +
-    (c.parent_id ? "" : `<button type="button" class="ni-act" data-reply="${c.id}" data-name="${escapeHtml(name)}">${icon("comment")}${escapeHtml(t("share.action.reply"))}</button>`) +
-    `${report}</div>`;
+  const frame = !!ctx.embed?.frame;
+  const report = post.visibility === "private" || frame ? "" : `<span class="ni-sp"></span><button type="button" class="ni-act" data-report="${c.id}" aria-label="${escapeHtml(t("share.action.report"))}">${icon("more")}</button>`;
+  const likeInner = `${icon("heart")}<span>${c.like_count || ""}</span>`;
+  const replyInner = `${icon("comment")}${escapeHtml(t("share.action.reply"))}`;
+  const like = frame
+    ? openPostAction(ctx, t("share.action.like"), likeInner)
+    : `<button type="button" class="ni-act" data-like="comment" data-id="${c.id}" aria-pressed="${liked}" aria-label="${escapeHtml(t("share.action.like"))}">${likeInner}</button>`;
+  const reply = frame
+    ? openPostAction(ctx, t("share.action.reply"), replyInner)
+    : `<button type="button" class="ni-act" data-reply="${c.id}" data-name="${escapeHtml(name)}">${replyInner}</button>`;
+  const actions = `<div class="ni-cmt-actions">${like}${c.parent_id ? "" : reply}${report}</div>`;
   return (
     `<div class="ni-cmt" id="c-${c.id}">${avatar}<div class="ni-cmt-main"><div class="ni-cmt-top">${nameHtml}${tag}` +
     `<span class="ni-meta">${ago(ctx, c.created_at)}</span></div>${commentBody(c.body)}${actions}${replies}</div></div>`
@@ -51,15 +57,18 @@ function thread(ctx: ChromeContext, post: Post, th: CommentThread, data: PageInt
 /**
  * Comment form. Signed in: the comment is the account's (its name and avatar; `data-account` tells
  * /scripts/interact.js to skip the anonymous proof of work). Signed out: anonymous with an optional
- * nickname, unless the post takes comments from signed-in users only.
+ * nickname, unless the post takes comments from signed-in users only. In NiceNote web's iframe: a link to the post.
  */
 function composer(ctx: ChromeContext, post: Post): string {
   const { t } = ctx.intl;
   const v = ctx.viewer;
-  if (post.comments_mode === "closed" || (post.comments_mode === "signed_in" && !v)) {
+  // The link signs the visitor in, except in mainland China.
+  const canOpen = !!ctx.embed?.frame && !ctx.restricted;
+  if (post.comments_mode === "closed" || (post.comments_mode === "signed_in" && !v && !canOpen)) {
     const key = post.comments_mode === "closed" ? "share.comments.closed" : "share.comments.signedInOnly";
     return `<p class="ni-note">${escapeHtml(t(key))}</p>`;
   }
+  if (ctx.embed?.frame) return openPostComposer(ctx);
   const who = v
     ? `<span class="ni-hint">${escapeHtml(t("share.comments.asUser", { name: v.display_name || `@${v.handle}` }))}</span>`
     : `<input name="name" maxlength="${NAME_MAX_CHARS}" autocomplete="nickname" placeholder="${escapeHtml(t("share.comments.name"))}" aria-label="${escapeHtml(t("share.comments.name"))}">` +
@@ -93,7 +102,7 @@ export function commentsSection(ctx: ChromeContext, post: Post, data: PageIntera
   const list = data.threads.length
     ? data.threads.map((th) => thread(ctx, post, th, data)).join("")
     : data.page === 1 ? `<p class="ni-note">${escapeHtml(t("share.comments.empty"))}</p>` : "";
-  const more = data.hasMore ? `<a class="ni-cmt-more" href="${escapeHtml(`${path}?cpage=${data.page + 1}#comments`)}">${escapeHtml(t("share.comments.more"))}</a>` : "";
+  const more = data.hasMore ? `<a class="ni-cmt-more" href="${escapeHtml(`${path}${path.includes("?") ? "&" : "?"}cpage=${data.page + 1}#comments`)}">${escapeHtml(t("share.comments.more"))}</a>` : "";
   return (
     `<section class="ni-card ni-comments" id="comments"><h2>${escapeHtml(t("share.comments.title"))} <span>${post.comment_count}</span></h2>` +
     `${composer(ctx, post)}<div class="ni-cmt-list">${list}</div>${more}</section>`

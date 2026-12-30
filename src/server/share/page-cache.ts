@@ -21,11 +21,11 @@ export async function cachedPage(request: Request, ctx: ChromeContext, render: (
   const anonymous = !ctx.viewer && !readCookie(cookies, SESSION_COOKIE) && !readCookie(cookies, VISITOR_COOKIE);
   if (!anonymous || request.method !== "GET") {
     const page = await render();
-    return htmlResponse(page.html, page.status);
+    return htmlResponse(page.html, page.status, ctx.embed);
   }
   const url = new URL(request.url);
   const page = await cache.get(`${ctx.intl.locale}|${ctx.theme}|${ctx.restricted ? 1 : 0}|${version}|${url.pathname}${url.search}`, render);
-  return htmlResponse(page.html, page.status);
+  return htmlResponse(page.html, page.status, ctx.embed);
 }
 
 /** Test hook. */

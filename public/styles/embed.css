@@ -1,0 +1,24 @@
+/*
+ * Embedded post page (/p/<slug>/embed; src/server/share/embed.ts), loaded after the site styles.
+ * No card on a page background: the page is the card. Content up to 51.25rem (820px) wide, centred; narrower
+ * than that it fills the width, with the normal padding only (Xianglin 2026-12-30).
+ */
+.ni-embed { --ni-embed-pad: max(2.5rem, calc((100% - 51.25rem) / 2)); background: var(--ni-color-surface); }
+.ni-embed .ni-main { max-width: none; margin: 0; padding: 0 0 2rem; }
+.ni-embed .ni-post { border-radius: 0; box-shadow: none; padding: 1.5rem var(--ni-embed-pad) 0.75rem; }
+.ni-embed .ni-comments { border-radius: 0; box-shadow: none; margin: 0 var(--ni-embed-pad); padding: 1.5rem 0; border-top: 1px solid var(--ni-color-divider); }
+.ni-embed .ni-private-note { margin: 0; border-radius: 0; padding: 0.625rem var(--ni-embed-pad); }
+.ni-embed .ni-image { margin-inline: 0; }
+.ni-embed .ni-image .ni-zoom { border-radius: var(--ni-radius-md); }
+.ni-embed .ni-status-card { background: none; box-shadow: none; }
+/* In the iframe the comment form is a link to the post (embed-actions.ts). */
+.ni-cmt-open { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; border: 1px solid var(--ni-color-border); border-radius: var(--ni-radius-md); padding: 0.875rem; color: var(--ni-color-text-secondary); font-size: 0.9375rem; }
+.ni-cmt-open:hover { border-color: var(--ni-color-secondary); }
+.ni-cmt-open .ni-i { width: 1rem; height: 1rem; color: var(--ni-color-primary); }
+.ni-cmt-open + .ni-cmt-list > .ni-cmt:first-child { border-top: 0; }
+@media (max-width: 47.99rem) {
+  .ni-embed { --ni-embed-pad: 1.25rem; }
+  .ni-embed .ni-main:has(.ni-mbar) { padding-bottom: calc(3.5rem + env(safe-area-inset-bottom)); }
+  .ni-embed .ni-post { padding-block: 1.25rem; }
+  .ni-embed .ni-comments { padding-block: 1.25rem; }
+}

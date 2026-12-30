@@ -39,6 +39,22 @@ first paint is right and the address bar stays clean; the rest of the site keeps
 sends another value or the visitor picks one in the menu. Works in mainland China too (`/p/` only). Links the user
 shares with others must **not** carry the parameter. Other values are dropped without a cookie.
 
+## Embedded post page for "My shares" (v1.0.103)
+Plan `docs/plan/2026-12-30-share-embed.md` (Xianglin 2026-12-30). `GET /p/{slug}/embed`: the post and its comments without
+header, footer, side columns, cookie banner, share button or the post's "⋯"; content up to 820 px wide, centred.
+- `theme=light|dark|auto` (default / unknown: `auto`, follow the system) and `hl=<locale>`: read from the address, no cookie
+  written, no redirect. Take `slug` from `share.url`; never hand the embed address to others (it is `noindex`).
+- **App WebView**: `/p/{slug}/embed?theme=…&hl=…`. Uses the NiceIdeas session, so all five audiences work after the
+  one-time ticket below (`next` = this path). Likes, comments, reposts, bookmarks in place. Never framable.
+- **Web iframe**: add `frame=1`. Framable only by `EMBED_PARENT_ORIGIN`; cookies are ignored and the page is read-only: like,
+  repost, bookmark, comment and reply open `/auth/sign-in?next=/p/{slug}` in a new tab (mainland China: `/p/{slug}`), other
+  links open in a new tab too. Public and link posts show; private → 404, followers / friends → 403 lock page (until step 2).
+- `sandbox` needs `allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox`.
+- The iframe page posts one message to `EMBED_PARENT_ORIGIN` after loading (check `event.origin`):
+  `{ source: "niceideas", type: "embed", slug, state }`, `state` = `ok` / `preparing` (reloads itself every 5 s) / `locked` /
+  `not_found` / `gone`. No message within a few seconds = the page did not load.
+- Status codes as on the normal page (200 / 403 / 404 / 410). Page background: light `#FFFFFF`, dark `#171A21`.
+
 ## Signing the app's WebView in: one-time tickets (contract §10, v1.0.78)
 Plan `docs/plan/2026-10-26-app-sign-in-ticket.md` (Xianglin 2026-10-26 21:47, including mainland China).
 - **Issue** `POST /web-tickets` `{ userId, profile }` (signed like every source call): profile prepared exactly as for
@@ -74,6 +90,7 @@ Plan `docs/plan/2026-10-26-app-sign-in-ticket.md` (Xianglin 2026-10-26 21:47, in
 | `NICEMATRIX_SHARE_KEY` | HMAC key shared with the backend (both directions), ≥ 32 chars |
 | `NICEMATRIX_SHARE_KEY_NEXT` | Second accepted key during a rotation (optional) |
 | `NICEMATRIX_SHARE_SERVICES` | Accepted `X-NM-Service` ids, comma-separated (production `nicematrix-intl`, staging `nicematrix-staging`) |
+| `EMBED_PARENT_ORIGIN` | NiceNote web of this environment, the only site that may frame `/p/{slug}/embed?frame=1` (production `https://nicenoteapp.com`, staging `https://staging.nicenoteapp.com`). Unset = nobody |
 | `NICEMATRIX_API_URL` | Backend origin: grant URLs must be `<origin>/v1/internal/niceideas/media/…`; notifications go there |
 
 ## Behaviour

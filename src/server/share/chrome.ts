@@ -3,6 +3,7 @@ import { LOCALES } from "@/i18n/locales";
 import type { Profile } from "@/server/db/schema";
 import { escapeHtml } from "@/server/render/escape";
 import { headerAccount } from "./account-menu";
+import type { EmbedContext } from "./embed";
 import { headerSearch } from "./search-box";
 import { themeMenu } from "./theme-menu";
 import { unreadBadge } from "./site-columns";
@@ -23,6 +24,8 @@ export type ChromeContext = {
   path: string;
   /** Colour theme preference (cookie; default: follow the system). */
   theme: Theme;
+  /** Embedded post page (no site around it); unset on normal pages. */
+  embed?: EmbedContext;
 };
 
 const LOCKUP = { src: "/brand/lockup.svg", width: 918, height: 168 };

@@ -35,6 +35,12 @@ const schema = z.object({
   /** NiceMatrix backend origin: user registration, post events and media grants (contract §4). */
   NICEMATRIX_API_URL: z.url().default("https://api.nicematrix.com"),
 
+  /**
+   * NiceNote web of this environment: the one origin that may show `/p/{slug}/embed?frame=1` in an iframe
+   * (src/server/share/embed.ts). Unset = nobody can.
+   */
+  EMBED_PARENT_ORIGIN: z.url().optional(),
+
   /** Web sign-in (Logto "Traditional Web" app; secret stays server-side). Unset id/secret = sign-in disabled. */
   LOGTO_WEB_ISSUER: z.url().optional(),
   LOGTO_WEB_APP_ID: z.string().min(1).optional(),

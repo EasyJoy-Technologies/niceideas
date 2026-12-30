@@ -67,7 +67,7 @@ function authorBlock(ctx: ChromeContext, data: Pick<SharePost, "author" | "post"
   const e = data.post.edited_at;
   const when = e ? ctx.intl.t("share.post.edited", { time: ctx.intl.format.dateTime(e, { dateStyle: "medium", timeStyle: "short" }) }) : "";
   const edited = e ? `<i class="ni-dot"></i><span class="ni-edited" title="${escapeHtml(when)}">${escapeHtml(ctx.intl.t("share.post.editedShort"))}</span>` : "";
-  return `<div class="ni-author">${avatarHtml(name, a.avatar_url, 52)}<div class="ni-who"><div class="ni-name">${escapeHtml(name)}</div><div class="ni-meta">${handle}${time}${edited}</div></div>${followButton(ctx, a.handle, following, "ni-follow-sm")}</div>`;
+  return `<div class="ni-author">${avatarHtml(name, a.avatar_url, 52)}<div class="ni-who"><div class="ni-name">${escapeHtml(name)}</div><div class="ni-meta">${handle}${time}${edited}</div></div>${ctx.embed ? "" : followButton(ctx, a.handle, following, "ni-follow-sm")}</div>`;
 }
 
 function sourceBlock(ctx: ChromeContext, data: SharePost): string {
@@ -123,9 +123,10 @@ export function renderPostPage(ctx: ChromeContext, data: SharePost, social: Page
     `<main class="ni-main">${aside ? backLink(ctx) : ""}${noticeHtml(ctx, notice)}${visibilityNote(ctx, post)}<article class="ni-post${short ? " ni-short" : ""}">` +
     `${authorBlock(ctx, data, following)}${title}<div class="ni-body">${body}</div>${quoted !== undefined ? quoteEmbed(ctx, quoted) : ""}` +
     `${postFoot(ctx, data)}${postActions(ctx, post, social)}</article>` +
-    `${commentsSection(ctx, post, social, ctx.path)}${reportDialog(ctx, post.slug)}</main>`;
+    `${commentsSection(ctx, post, social, ctx.path)}${ctx.embed?.frame ? "" : reportDialog(ctx, post.slug)}</main>`;
   const card = shareCard(post, authorCardTitle(data.author));
-  const open = isOpenToAll(post.visibility);
+  // Embedded pages are never passed on: no card.
+  const open = isOpenToAll(post.visibility) && !ctx.embed;
   // WeChat's in-app browser picks the first sizeable <img> as the thumbnail. Posts not open to everyone: no card, never indexed.
   const wx = open ? `<div class="ni-wx"><img src="${escapeHtml(card.thumbUrl)}" width="600" height="600" alt=""></div>` : "";
   return renderPage(ctx, {
