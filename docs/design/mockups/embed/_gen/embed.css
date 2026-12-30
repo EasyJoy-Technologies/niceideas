@@ -1,0 +1,19 @@
+/* Draft of the embed layout (docs/plan/2026-12-30-share-embed.md): loaded after the site styles, <body class="ni-embed">. */
+.ni-embed { background: var(--ni-color-surface); }
+.ni-embed .ni-main { max-width: none; margin: 0; padding: 0 0 2rem; }
+.ni-embed .ni-post { border-radius: 0; box-shadow: none; padding: 1.5rem 2.5rem 0.75rem; }
+.ni-embed .ni-comments { border-radius: 0; box-shadow: none; margin: 0; padding: 1.5rem 2.5rem; border-top: 1px solid var(--ni-color-divider); }
+.ni-embed .ni-private-note { margin: 0; border-radius: 0; padding: 0.625rem 2.5rem; }
+.ni-embed .ni-image { margin-inline: 0; }
+.ni-embed .ni-image .ni-zoom { border-radius: var(--ni-radius-md); }
+.ni-embed .ni-status-card { background: none; box-shadow: none; }
+/* Web iframe: the comment box is a link to the post in a new tab. */
+.ni-embed .ni-cmt-open { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; border: 1px solid var(--ni-color-border); border-radius: var(--ni-radius-md); padding: 0.875rem; color: var(--ni-color-text-secondary); font-size: 0.9375rem; }
+.ni-embed .ni-cmt-open:hover { border-color: var(--ni-color-secondary); }
+.ni-embed .ni-cmt-open .ni-i { width: 1rem; height: 1rem; color: var(--ni-color-primary); }
+@media (max-width: 47.99rem) {
+  .ni-embed .ni-main { padding-bottom: calc(3.5rem + env(safe-area-inset-bottom)); }
+  .ni-embed .ni-post { padding: 1.25rem 1.25rem; }
+  .ni-embed .ni-comments { padding: 1.25rem; }
+  .ni-embed .ni-private-note { padding-inline: 1.25rem; }
+}
